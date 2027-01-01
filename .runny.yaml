@@ -15,7 +15,7 @@ commands:
       # Keep the 6 most recent markdown reports
       ls -1 reports/*.md 2>/dev/null | sort -r | tail -n +7 | xargs rm -f
     then:
-      - publish-data
+      - commit-data
 
   check-main:
     internal: true
@@ -28,7 +28,7 @@ commands:
       fi
       git pull --ff-only
 
-  publish-data:
+  commit-data:
     internal: true
     run: |
       set -e
@@ -38,4 +38,3 @@ commands:
         exit 0
       fi
       git commit -m "Update latest data"
-      git push origin main
