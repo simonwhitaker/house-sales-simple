@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>House Sales &mdash; 1 January 2027</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --accent: #4f46e5;
+      --accent-soft: #eef2ff;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { height: 100%; overflow: hidden; }
+    body {
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 1.5rem;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    .header-text { min-width: 0; }
+    .eyebrow {
+      display: block;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    header h1 { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.01em; }
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 2.25rem;
+      height: 2.25rem;
+      border-radius: 0.6rem;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 1.1rem;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+    .back-link:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+    .count-pill {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.25rem 0.7rem;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .repo-link {
+      margin-left: auto;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.8rem;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .repo-link:hover { color: var(--accent); }
+    .content { display: flex; flex: 1; min-height: 0; }
+    .sidebar {
+      width: 420px;
+      flex-shrink: 0;
+      overflow-y: auto;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 0.75rem;
+    }
+    .sidebar ul { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; }
+    .sidebar li {
+      padding: 0.7rem 0.85rem;
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .sidebar li:hover, .sidebar li:focus-visible, .sidebar li.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      outline: none;
+    }
+    .sidebar .address { display: block; font-size: 0.85rem; font-weight: 600; line-height: 1.35; }
+    .sidebar .meta {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      margin-top: 0.3rem;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+    .sidebar .price { color: var(--accent); font-weight: 700; }
+    .sidebar .dot { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: 0.5; }
+    #map { flex: 1; }
+    .leaflet-popup-content-wrapper {
+      border-radius: 0.75rem;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.15);
+      font-family: inherit;
+    }
+    .leaflet-popup-content { margin: 0.8rem 1rem; font-size: 0.8rem; line-height: 1.5; }
+    .popup-address { font-weight: 700; font-size: 0.85rem; display: block; margin-bottom: 0.2rem; }
+    .popup-price { color: var(--accent); font-weight: 700; }
+    @media (max-width: 700px) {
+      html, body { overflow: auto; }
+      header { flex-wrap: wrap; row-gap: 0.5rem; }
+      .content { flex-direction: column-reverse; }
+      .sidebar { width: 100%; border-right: none; border-top: 1px solid var(--border); }
+      #map { min-height: 55vh; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="back-link" href="index.html" aria-label="All reports">&larr;</a>
+    <div class="header-text">
+      <span class="eyebrow">House Sales Report</span>
+      <h1>1 January 2027</h1>
+    </div>
+    <span class="count-pill">47 new sales</span>
+    <a class="repo-link" href="https://github.com/simonwhitaker/house-sales-simple">View on GitHub</a>
+  </header>
+  <div class="content">
+    <div class="sidebar">
+      <ul>
+        <li data-index="0" tabindex="0">
+          <span class="address">18 Willoughby Road, L22 0NP</span>
+          <span class="meta"><span class="price">£251,500</span><span class="dot"></span>Terraced<span class="dot"></span>13 November 2026</span>
+        </li>
+        <li data-index="1" tabindex="0">
+          <span class="address">Flat 2, Rowan Place, 8, Alexandra Road, L22 1RJ</span>
+          <span class="meta"><span class="price">£115,000</span><span class="dot"></span>Flat/Maisonette<span class="dot"></span>6 November 2026</span>
+        </li>
+        <li data-index="2" tabindex="0">
+          <span class="address">Flat 14, Marina House, Cambridge Road, L22 1RR</span>
+          <span class="meta"><span class="price">£99,000</span><span class="dot"></span>Flat/Maisonette<span class="dot"></span>18 November 2026</span>
+        </li>
+        <li data-index="3" tabindex="0">
+          <span class="address">25 Somerset Road, L22 2BJ</span>
+          <span class="meta"><span class="price">£262,500</span><span class="dot"></span>Semi-detached<span class="dot"></span>16 July 2026</span>
+        </li>
+        <li data-index="4" tabindex="0">
+          <span class="address">84 Brook Vale, L22 3YB</span>
+          <span class="meta"><span class="price">£290,000</span><span class="dot"></span>Semi-detached<span class="dot"></span>26 October 2026</span>
+        </li>
+        <li data-index="5" tabindex="0">
+          <span class="address">41 Molyneux Road, L22 4QY</span>
+          <span class="meta"><span class="price">£206,000</span><span class="dot"></span>Terraced<span class="dot"></span>15 October 2026</span>
+        </li>
+        <li data-index="6" tabindex="0">
+          <span class="address">16 Knightsway, L22 4RS</span>
+          <span class="meta"><span class="price">£225,000</span><span class="dot"></span>Semi-detached<span class="dot"></span>22 July 2026</span>
+        </li>
+        <li data-index="7" tabindex="0">
+          <span class="address">10 Marine Terrace, L22 5PR</span>
+          <span class="meta"><span class="price">£614,000</span><span class="dot"></span>Terraced<span class="dot"></span>24 July 2026</span>
+        </li>
+        <li data-index="8" tabindex="0">
+          <span class="address">12A Brunswick Parade, L22 5PY</span>
+          <span class="meta"><span class="price">£138,500</span><span class="dot"></span>Terraced<span class="dot"></span>17 July 2026</span>
+        </li>
+        <li data-index="9" tabindex="0">
+          <span class="address">3 Holden Road, L22 6QE</span>
+          <span class="meta"><span class="price">£185,000</span><span class="dot"></span>Semi-detached<span class="dot"></span>6 November 2026</span>
+        </li>
+        <li data-index="10" tabindex="0">
+          <span class="address">21 Leopold Road, L22 6QY</span>
+          <span class="meta"><span class="price">£320,000</span><span class="dot"></span>Semi-detached<span class="dot"></span>23 October 2026</span>
+        </li>
+        <li data-index="11" tabindex="0">
+          <span class="address">38 Courtenay Avenue, L22 7RQ</span>
+          <span class="meta"><span class="price">£287,500</span><span class="dot"></span>Semi-detached<span class="dot"></span>9 November 2026</span>
+        </li>
+        <li data-index="12" tabindex="0">
+          <span class="address">1 Portland Avenue, L22 7RU</span>
+          <span class="meta"><span class="price">£244,000</span><span class="dot"></span>Terraced<span class="dot"></span>12 October 2026</span>
+        </li>
+        <li data-index="13" tabindex="0">
+          <span class="address">16 Oxford Drive, L22 7RZ</span>
+          <span class="meta"><span class="price">£390,000</span><span class="dot"></span>Semi-detached<span class="dot"></span>19 October 2026</span>
+        </li>
+        <li data-index="14" tabindex="0">
+          <span class="address">12 Blucher Street, L22 8QB</span>
+          <span class="meta"><span class="price">£282,500</span><span class="dot"></span>Terraced<span class="dot"></span>28 October 2026</span>
+        </li>
+        <li data-index="15" tabindex="0">
+          <span class="address">27 Lawton Road, L22 9QJ</span>
+          <span class="meta"><span class="price">£161,000</span><span class="dot"></span>Terraced<span class="dot"></span>4 November 2026</span>
+        </li>
+        <li data-index="16" tabindex="0">
+          <span class="address">24 Caithness Drive, L23 0RQ</span>
+          <span class="meta"><span class="price">£202,500</span><span class="dot"></span>Semi-detached<span class="dot"></span>27 October 2026</span>
+        </li>
+        <li data-index="17" tabindex="0">
+          <span class="address">37 Nazeby Avenue, L23 0SN</span>
+          <span class="meta"><span class="price">£268,000</span><span class="dot"></span>Semi-detached<span class="dot"></span>4 November 2026</span>
+        </li>
+        <li data-index="18" tabindex="0">
+          <span class="address">19 College Avenue, L23 0SS</span>
+          <span class="meta"><span class="price">£535,000</span><span class="dot"></span>Detached<span class="dot"></span>12 October 2026</span>
+        </li>
+        <li data-index="19" tabindex="0">
+          <span class="address">10 Grasmere Gardens, L23 0TA</span>
+          <span class="meta"><span class="price">£237,000</span><span class="dot"></span>Semi-detached<span class="dot"></span>2 November 2026</span>
+        </li>
+        <li data-index="20" tabindex="0">
+          <span class="address">25 Grasmere Gardens, L23 0TA</span>
+          <span class="meta"><span class="price">£210,000</span><span class="dot"></span>Semi-detached<span class="dot"></span>30 October 2026</span>
+        </li>
+        <li data-index="21" tabindex="0">
+          <span class="address">65 Seafield Avenue, L23 0TG</span>
+          <span class="meta"><span class="price">£300,000</span><span class="dot"></span>Semi-detached<span class="dot"></span>9 October 2026</span>
+        </li>
+        <li data-index="22" tabindex="0">
+          <span class="address">31 Moorgate Avenue, L23 0UE</span>
+          <span class="meta"><span class="price">£296,000</span><span class="dot"></span>Semi-detached<span class="dot"></span>18 November 2026</span>
+        </li>
+        <li data-index="23" tabindex="0">
+          <span class="address">104 Thorn Tree Drive, L23 1AF</span>
+          <span class="meta"><span class="price">£295,000</span><span class="dot"></span>Semi-detached<span class="dot"></span>16 October 2026</span>
+        </li>
+        <li data-index="24" tabindex="0">
+          <span class="address">3 Water Street, L23 1TB</span>
+          <span class="meta"><span class="price">£226,500</span><span class="dot"></span>Semi-detached<span class="dot"></span>10 November 2026</span>
+        </li>
+        <li data-index="25" tabindex="0">
+          <span class="address">100 The Northern Road, L23 2RH</span>
+          <span class="meta"><span class="price">£300,000</span><span class="dot"></span>Semi-detached<span class="dot"></span>2 November 2026</span>
+        </li>
+        <li data-index="26" tabindex="0">
+          <span class="address">9 Moorside Close, L23 2RL</span>
+          <span class="meta"><span class="price">£200,000</span><span class="dot"></span>Semi-detached<span class="dot"></span>21 August 2026</span>
+        </li>
+        <li data-index="27" tabindex="0">
+          <span class="address">2 Durban Avenue, L23 2SL</span>
+          <span class="meta"><span class="price">£240,000</span><span class="dot"></span>Semi-detached<span class="dot"></span>20 November 2026</span>
+        </li>
+        <li data-index="28" tabindex="0">
+          <span class="address">8 De Villiers Avenue, L23 2TJ</span>
+          <span class="meta"><span class="price">£420,000</span><span class="dot"></span>Semi-detached<span class="dot"></span>22 October 2026</span>
+        </li>
+        <li data-index="29" tabindex="0">
+          <span class="address">78 Moor Drive, L23 2US</span>
+          <span class="meta"><span class="price">£425,000</span><span class="dot"></span>Semi-detached<span class="dot"></span>18 November 2026</span>
+        </li>
+        <li data-index="30" tabindex="0">
+          <span class="address">59 Sunnyside Road, L23 3AY</span>
+          <span class="meta"><span class="price">£275,000</span><span class="dot"></span>Semi-detached<span class="dot"></span>23 October 2026</span>
+        </li>
+        <li data-index="31" tabindex="0">
+          <span class="address">135 Jubilee Road, L23 3BE</span>
+          <span class="meta"><span class="price">£175,000</span><span class="dot"></span>Terraced<span class="dot"></span>9 November 2026</span>
+        </li>
+        <li data-index="32" tabindex="0">
+          <span class="address">25 Woodville Avenue, L23 3BX</span>
+          <span class="meta"><span class="price">£421,000</span><span class="dot"></span>Semi-detached<span class="dot"></span>15 October 2026</span>
+        </li>
+        <li data-index="33" tabindex="0">
+          <span class="address">38 Woodville Avenue, L23 3BZ</span>
+          <span class="meta"><span class="price">£274,000</span><span class="dot"></span>Semi-detached<span class="dot"></span>1 September 2026</span>
+        </li>
+        <li data-index="34" tabindex="0">
+          <span class="address">42 Woodville Avenue, L23 3BZ</span>
+          <span class="meta"><span class="price">£347,000</span><span class="dot"></span>Semi-detached<span class="dot"></span>30 October 2026</span>
+        </li>
+        <li data-index="35" tabindex="0">
+          <span class="address">3 Tudor Road, L23 3DH</span>
+          <span class="meta"><span class="price">£292,000</span><span class="dot"></span>Semi-detached<span class="dot"></span>2 November 2026</span>
+        </li>
+        <li data-index="36" tabindex="0">
+          <span class="address">10 Lune Street, L23 5TU</span>
+          <span class="meta"><span class="price">£235,000</span><span class="dot"></span>Terraced<span class="dot"></span>22 October 2026</span>
+        </li>
+        <li data-index="37" tabindex="0">
+          <span class="address">Flat 55, Sandalwood, 83, Coronation Road, L23 5UJ</span>
+          <span class="meta"><span class="price">£160,000</span><span class="dot"></span>Flat/Maisonette<span class="dot"></span>9 November 2026</span>
+        </li>
+        <li data-index="38" tabindex="0">
+          <span class="address">Apartment 48, Blundellsands Classic, 19, Blundellsands Road West, L23 6BA</span>
+          <span class="meta"><span class="price">£288,000</span><span class="dot"></span>Flat/Maisonette<span class="dot"></span>7 October 2026</span>
+        </li>
+        <li data-index="39" tabindex="0">
+          <span class="address">5 Riverslea Road, L23 6SY</span>
+          <span class="meta"><span class="price">£295,000</span><span class="dot"></span>Semi-detached<span class="dot"></span>13 November 2026</span>
+        </li>
+        <li data-index="40" tabindex="0">
+          <span class="address">12 Blundellsands Road West, L23 6TF</span>
+          <span class="meta"><span class="price">£654,000</span><span class="dot"></span>Terraced<span class="dot"></span>9 October 2026</span>
+        </li>
+        <li data-index="41" tabindex="0">
+          <span class="address">19 Fountain Court, L23 6TL</span>
+          <span class="meta"><span class="price">£245,000</span><span class="dot"></span>Flat/Maisonette<span class="dot"></span>20 October 2026</span>
+        </li>
+        <li data-index="42" tabindex="0">
+          <span class="address">45 Manor Road, L23 7XH</span>
+          <span class="meta"><span class="price">£240,000</span><span class="dot"></span>Semi-detached<span class="dot"></span>13 November 2026</span>
+        </li>
+        <li data-index="43" tabindex="0">
+          <span class="address">2 Spinney Crescent, L23 8TZ</span>
+          <span class="meta"><span class="price">£606,000</span><span class="dot"></span>Detached<span class="dot"></span>10 July 2026</span>
+        </li>
+        <li data-index="44" tabindex="0">
+          <span class="address">24 Jamieson Avenue, L23 9SX</span>
+          <span class="meta"><span class="price">£174,000</span><span class="dot"></span>Terraced<span class="dot"></span>30 October 2026</span>
+        </li>
+        <li data-index="45" tabindex="0">
+          <span class="address">17 Millcroft, L23 9XJ</span>
+          <span class="meta"><span class="price">£283,000</span><span class="dot"></span>Semi-detached<span class="dot"></span>24 July 2026</span>
+        </li>
+        <li data-index="46" tabindex="0">
+          <span class="address">14 Maunders Court, L23 9YU</span>
+          <span class="meta"><span class="price">£410,000</span><span class="dot"></span>Detached<span class="dot"></span>9 November 2026</span>
+        </li>
+      </ul>
+    </div>
+    <div id="map"></div>
+  </div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    var sales = [{"address": "18 Willoughby Road, L22 0NP", "lat": 53.476405, "lng": -3.024545, "price": "251500", "date": "13 November 2026", "type": "Terraced", "postcode_area": "L22"}, {"address": "Flat 2, Rowan Place, 8, Alexandra Road, L22 1RJ", "lat": 53.471378, "lng": -3.022796, "price": "115000", "date": "6 November 2026", "type": "Flat/Maisonette", "postcode_area": "L22"}, {"address": "Flat 14, Marina House, Cambridge Road, L22 1RR", "lat": 53.469663, "lng": -3.022529, "price": "99000", "date": "18 November 2026", "type": "Flat/Maisonette", "postcode_area": "L22"}, {"address": "25 Somerset Road, L22 2BJ", "lat": 53.483036, "lng": -3.037438, "price": "262500", "date": "16 July 2026", "type": "Semi-detached", "postcode_area": "L22"}, {"address": "84 Brook Vale, L22 3YB", "lat": 53.472976, "lng": -3.015648, "price": "290000", "date": "26 October 2026", "type": "Semi-detached", "postcode_area": "L22"}, {"address": "41 Molyneux Road, L22 4QY", "lat": 53.480283, "lng": -3.021037, "price": "206000", "date": "15 October 2026", "type": "Terraced", "postcode_area": "L22"}, {"address": "16 Knightsway, L22 4RS", "lat": 53.479167, "lng": -3.015857, "price": "225000", "date": "22 July 2026", "type": "Semi-detached", "postcode_area": "L22"}, {"address": "10 Marine Terrace, L22 5PR", "lat": 53.472668, "lng": -3.028553, "price": "614000", "date": "24 July 2026", "type": "Terraced", "postcode_area": "L22"}, {"address": "12A Brunswick Parade, L22 5PY", "lat": 53.47012, "lng": -3.0248, "price": "138500", "date": "17 July 2026", "type": "Terraced", "postcode_area": "L22"}, {"address": "3 Holden Road, L22 6QE", "lat": 53.480763, "lng": -3.041466, "price": "185000", "date": "6 November 2026", "type": "Semi-detached", "postcode_area": "L22"}, {"address": "21 Leopold Road, L22 6QY", "lat": 53.480821, "lng": -3.039961, "price": "320000", "date": "23 October 2026", "type": "Semi-detached", "postcode_area": "L22"}, {"address": "38 Courtenay Avenue, L22 7RQ", "lat": 53.480377, "lng": -3.034133, "price": "287500", "date": "9 November 2026", "type": "Semi-detached", "postcode_area": "L22"}, {"address": "1 Portland Avenue, L22 7RU", "lat": 53.478804, "lng": -3.037244, "price": "244000", "date": "12 October 2026", "type": "Terraced", "postcode_area": "L22"}, {"address": "16 Oxford Drive, L22 7RZ", "lat": 53.479446, "lng": -3.037803, "price": "390000", "date": "19 October 2026", "type": "Semi-detached", "postcode_area": "L22"}, {"address": "12 Blucher Street, L22 8QB", "lat": 53.476756, "lng": -3.03287, "price": "282500", "date": "28 October 2026", "type": "Terraced", "postcode_area": "L22"}, {"address": "27 Lawton Road, L22 9QJ", "lat": 53.479913, "lng": -3.028547, "price": "161000", "date": "4 November 2026", "type": "Terraced", "postcode_area": "L22"}, {"address": "24 Caithness Drive, L23 0RQ", "lat": 53.484321, "lng": -3.017607, "price": "202500", "date": "27 October 2026", "type": "Semi-detached", "postcode_area": "L23"}, {"address": "37 Nazeby Avenue, L23 0SN", "lat": 53.486046, "lng": -3.010309, "price": "268000", "date": "4 November 2026", "type": "Semi-detached", "postcode_area": "L23"}, {"address": "19 College Avenue, L23 0SS", "lat": 53.483198, "lng": -3.027014, "price": "535000", "date": "12 October 2026", "type": "Detached", "postcode_area": "L23"}, {"address": "10 Grasmere Gardens, L23 0TA", "lat": 53.483878, "lng": -3.012578, "price": "237000", "date": "2 November 2026", "type": "Semi-detached", "postcode_area": "L23"}, {"address": "25 Grasmere Gardens, L23 0TA", "lat": 53.483878, "lng": -3.012578, "price": "210000", "date": "30 October 2026", "type": "Semi-detached", "postcode_area": "L23"}, {"address": "65 Seafield Avenue, L23 0TG", "lat": 53.488513, "lng": -3.018295, "price": "300000", "date": "9 October 2026", "type": "Semi-detached", "postcode_area": "L23"}, {"address": "31 Moorgate Avenue, L23 0UE", "lat": 53.487969, "lng": -3.01777, "price": "296000", "date": "18 November 2026", "type": "Semi-detached", "postcode_area": "L23"}, {"address": "104 Thorn Tree Drive, L23 1AF", "lat": 53.496532, "lng": -2.992575, "price": "295000", "date": "16 October 2026", "type": "Semi-detached", "postcode_area": "L23"}, {"address": "3 Water Street, L23 1TB", "lat": 53.499923, "lng": -3.001925, "price": "226500", "date": "10 November 2026", "type": "Semi-detached", "postcode_area": "L23"}, {"address": "100 The Northern Road, L23 2RH", "lat": 53.488281, "lng": -3.014959, "price": "300000", "date": "2 November 2026", "type": "Semi-detached", "postcode_area": "L23"}, {"address": "9 Moorside Close, L23 2RL", "lat": 53.491282, "lng": -3.01188, "price": "200000", "date": "21 August 2026", "type": "Semi-detached", "postcode_area": "L23"}, {"address": "2 Durban Avenue, L23 2SL", "lat": 53.494328, "lng": -3.023665, "price": "240000", "date": "20 November 2026", "type": "Semi-detached", "postcode_area": "L23"}, {"address": "8 De Villiers Avenue, L23 2TJ", "lat": 53.494257, "lng": -3.024628, "price": "420000", "date": "22 October 2026", "type": "Semi-detached", "postcode_area": "L23"}, {"address": "78 Moor Drive, L23 2US", "lat": 53.492183, "lng": -3.018021, "price": "425000", "date": "18 November 2026", "type": "Semi-detached", "postcode_area": "L23"}, {"address": "59 Sunnyside Road, L23 3AY", "lat": 53.483869, "lng": -3.033646, "price": "275000", "date": "23 October 2026", "type": "Semi-detached", "postcode_area": "L23"}, {"address": "135 Jubilee Road, L23 3BE", "lat": 53.483931, "lng": -3.034717, "price": "175000", "date": "9 November 2026", "type": "Terraced", "postcode_area": "L23"}, {"address": "25 Woodville Avenue, L23 3BX", "lat": 53.485964, "lng": -3.030381, "price": "421000", "date": "15 October 2026", "type": "Semi-detached", "postcode_area": "L23"}, {"address": "38 Woodville Avenue, L23 3BZ", "lat": 53.48576, "lng": -3.03009, "price": "274000", "date": "1 September 2026", "type": "Semi-detached", "postcode_area": "L23"}, {"address": "42 Woodville Avenue, L23 3BZ", "lat": 53.48576, "lng": -3.03009, "price": "347000", "date": "30 October 2026", "type": "Semi-detached", "postcode_area": "L23"}, {"address": "3 Tudor Road, L23 3DH", "lat": 53.485218, "lng": -3.027319, "price": "292000", "date": "2 November 2026", "type": "Semi-detached", "postcode_area": "L23"}, {"address": "10 Lune Street, L23 5TU", "lat": 53.490604, "lng": -3.022897, "price": "235000", "date": "22 October 2026", "type": "Terraced", "postcode_area": "L23"}, {"address": "Flat 55, Sandalwood, 83, Coronation Road, L23 5UJ", "lat": 53.491205, "lng": -3.027177, "price": "160000", "date": "9 November 2026", "type": "Flat/Maisonette", "postcode_area": "L23"}, {"address": "Apartment 48, Blundellsands Classic, 19, Blundellsands Road West, L23 6BA", "lat": 53.487445, "lng": -3.041072, "price": "288000", "date": "7 October 2026", "type": "Flat/Maisonette", "postcode_area": "L23"}, {"address": "5 Riverslea Road, L23 6SY", "lat": 53.48263, "lng": -3.042823, "price": "295000", "date": "13 November 2026", "type": "Semi-detached", "postcode_area": "L23"}, {"address": "12 Blundellsands Road West, L23 6TF", "lat": 53.485644, "lng": -3.043545, "price": "654000", "date": "9 October 2026", "type": "Terraced", "postcode_area": "L23"}, {"address": "19 Fountain Court, L23 6TL", "lat": 53.493372, "lng": -3.054075, "price": "245000", "date": "20 October 2026", "type": "Flat/Maisonette", "postcode_area": "L23"}, {"address": "45 Manor Road, L23 7XH", "lat": 53.495044, "lng": -3.032335, "price": "240000", "date": "13 November 2026", "type": "Semi-detached", "postcode_area": "L23"}, {"address": "2 Spinney Crescent, L23 8TZ", "lat": 53.499701, "lng": -3.047795, "price": "606000", "date": "10 July 2026", "type": "Detached", "postcode_area": "L23"}, {"address": "24 Jamieson Avenue, L23 9SX", "lat": 53.48849, "lng": -3.006087, "price": "174000", "date": "30 October 2026", "type": "Terraced", "postcode_area": "L23"}, {"address": "17 Millcroft, L23 9XJ", "lat": 53.495365, "lng": -3.00839, "price": "283000", "date": "24 July 2026", "type": "Semi-detached", "postcode_area": "L23"}, {"address": "14 Maunders Court, L23 9YU", "lat": 53.493939, "lng": -3.011311, "price": "410000", "date": "9 November 2026", "type": "Detached", "postcode_area": "L23"}];
+    var map = L.map('map').setView([53.48, -3.04], 13);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      maxZoom: 19
+    }).addTo(map);
+    var baseStyle = { radius: 8, color: '#4f46e5', weight: 2, fillColor: '#4f46e5', fillOpacity: 0.35 };
+    var activeStyle = { radius: 11, color: '#312e81', weight: 3, fillColor: '#4f46e5', fillOpacity: 0.75 };
+    var bounds = [];
+    var markers = {};
+    sales.forEach(function(s, i) {
+      if (s.lat === null || s.lng === null) return;
+      var marker = L.circleMarker([s.lat, s.lng], baseStyle).addTo(map);
+      var price = s.price ? '&pound;' + Number(s.price).toLocaleString() : 'Price N/A';
+      marker.bindPopup(
+        '<span class="popup-address">' + s.address + '</span>' +
+        '<span class="popup-price">' + price + '</span><br>' +
+        s.type + '<br>Sold ' + s.date
+      );
+      bounds.push([s.lat, s.lng]);
+      markers[i] = marker;
+    });
+    if (bounds.length > 0) {
+      map.fitBounds(bounds, { padding: [40, 40] });
+    }
+    document.querySelectorAll('.sidebar li[data-index]').forEach(function(li) {
+      var idx = Number(li.getAttribute('data-index'));
+      li.addEventListener('mouseenter', function() {
+        if (markers[idx]) markers[idx].setStyle(activeStyle);
+      });
+      li.addEventListener('mouseleave', function() {
+        if (markers[idx]) markers[idx].setStyle(baseStyle);
+      });
+      li.addEventListener('click', function() {
+        if (markers[idx]) {
+          map.panTo(markers[idx].getLatLng());
+          markers[idx].openPopup();
+        }
+      });
+    })
+  </script>
+</body>
+</html>
